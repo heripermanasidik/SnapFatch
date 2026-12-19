@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SnapFetch - Unduh Video Tanpa Watermark</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        surface: {
+                            900: '#09090b',
+                            800: '#121216',
+                            700: '#1a1a21',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'fade-in-up': 'fadeInUp 0.4s ease-out forwards',
+                        'slide-in-right': 'slideInRight 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(16px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        slideInRight: {
+                            '0%': { opacity: '0', transform: 'translateX(100%)' },
+                            '100%': { opacity: '1', transform: 'translateX(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #09090b;
+            background-image:
+                radial-gradient(at 10% 10%, rgba(139, 92, 246, 0.14) 0px, transparent 50%),
+                radial-gradient(at 90% 15%, rgba(6, 182, 212, 0.12) 0px, transparent 50%),
+                radial-gradient(at 50% 90%, rgba(236, 72, 153, 0.08) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+        .glass {
+            background: rgba(24, 24, 27, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-strong {
+            background: rgba(18, 18, 22, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .shimmer {
+            background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.03) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #09090b; }
+        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    </style>
+</head>
+<body class="text-zinc-100 antialiased min-h-screen flex flex-col selection:bg-violet-500/30 selection:text-violet-200">
+
+    <!-- Navbar -->
+    <header class="sticky top-0 z-40 glass border-b border-white/5">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <a href="#" class="flex items-center gap-2.5 group">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-cyan-400 p-[1.5px] shadow-lg shadow-violet-500/20">
+                    <div class="w-full h-full bg-zinc-950 rounded-[10px] flex items-center justify-center group-hover:bg-zinc-900 transition-colors">
+                        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                    </div>
+                </div>
+                <span class="font-bold text-lg tracking-tight bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-transparent">
+                    Snap<span class="text-violet-400">Fetch</span>
+                </span>
+            </a>
+
+            <div class="flex items-center gap-3">
+                <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                    Mode Demo UI
+                </span>
+                <a href="#riwayat" class="text-sm font-medium text-zinc-400 hover:text-white transition-colors px-3 py-1.5 rounded-lg hover:bg-white/5">
+                    Riwayat
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-20">
+
+        <!-- Hero Section -->
+        <section class="text-center max-w-3xl mx-auto">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full glass text-xs font-medium text-zinc-300 mb-6 border border-white/10">
+                <span class="flex h-2 w-2 rounded-full bg-emerald-400"></span>
+                Mendukung YouTube Shorts, Instagram Reels & TikTok
+            </div>
+
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight sm:leading-[1.15] mb-4">
+                Unduh Video Favoritmu
+                <span class="block bg-gradient-to-r from-violet-400 via-fuchsia-400 to-cyan-400 bg-clip-text text-transparent">
+                    Cepat & Tanpa Watermark
+                </span>
+            </h1>
+
+            <p class="text-zinc-400 text-sm sm:text-base max-w-xl mx-auto mb-8 leading-relaxed">
+                Cukup tempel tautan dari TikTok, Instagram Reels, atau YouTube Shorts. SnapFetch akan mendeteksi platform secara otomatis dan menyiapkan opsi kualitas terbaik.
+            </p>
+
+            <!-- Input Card -->
+            <div class="glass-strong rounded-2xl p-2 sm:p-2.5 shadow-2xl shadow-black/50 border border-white/10 focus-within:border-violet-500/50 focus-within:ring-2 focus-within:ring-violet-500/20 transition-all">
+                <form id="downloadForm" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <div class="relative flex-1 flex items-center">
+                        <!-- Platform Detection Icon / Default Link Icon -->
+                        <div id="inputIcon" class="pl-3.5 pr-2 text-zinc-500 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                            </svg>
+                        </div>
+
+                        <input
+                            type="url"
+                            id="urlInput"
+                            placeholder="Tempel tautan video di sini..."
+                            autocomplete="off"
+                            class="w-full bg-transparent text-zinc-100 placeholder-zinc-500 text-sm sm:text-base py-3 pr-20 focus:outline-none"
+                        />
+
+                        <!-- Clear & Paste Buttons inside input -->
+                        <div class="absolute right-1.5 flex items-center gap-1">
+                            <button
+                                type="button"
+                                id="clearBtn"
+                                title="Hapus"
+                                class="hidden p-1.5 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-white/10 transition-colors"
+                            >
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                                </svg>
+                            </button>
+                            <button
+                                type="button"
+                                id="pasteBtn"
+                                class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white text-xs font-medium border border-white/10 transition-all active:scale-95"
+                            >
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                                    <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+                                </svg>
+                                <span>Tempel</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button
+                        type="submit"
+                        id="processBtn"
+                        class="sm:w-auto w-full px-6 py-3 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 shadow-lg shadow-violet-600/25 hover:shadow-violet-500/40 transition-all active:scale-[0.98] flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+                    >
+                        <span>Proses</span>
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                            <polyline points="12 5 19 12 12 19"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Automatic Platform Detection Badge & Sample Chips -->
+            <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 px-1">
+                <div id="platformBadgeContainer" class="min-h-[28px] flex items-center">
+                    <span class="text-xs text-zinc-500">Deteksi platform otomatis aktif</span>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-1.5">
+                    <span class="text-xs text-zinc-500 mr-1">Coba tautan:</span>
+                    <button type="button" data-sample="tiktok" class="sample-chip text-xs px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 hover:bg-cyan-500/20 transition-colors cursor-pointer">
+                        TikTok
+                    </button>
+                    <button type="button" data-sample="instagram" class="sample-chip text-xs px-2.5 py-1 rounded-full bg-pink-500/10 text-pink-300 border border-pink-500/20 hover:bg-pink-500/20 transition-colors cursor-pointer">
+                        IG Reels
+                    </button>
+                    <button type="button" data-sample="youtube" class="sample-chip text-xs px-2.5 py-1 rounded-full bg-red-500/10 text-red-300 border border-red-500/20 hover:bg-red-500/20 transition-colors cursor-pointer">
+                        YT Shorts
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Result Container (Skeleton / Preview Card) -->
+        <section id="resultSection" class="max-w-3xl mx-auto mt-10 hidden">
+            <!-- Loading Skeleton -->
+            <div id="loadingSkeleton" class="hidden glass rounded-2xl p-5 sm:p-6 border border-white/10">
+                <div class="flex flex-col md:flex-row gap-5">
+                    <div class="w-full md:w-56 h-48 md:h-auto min-h-[180px] rounded-xl shimmer shrink-0"></div>
+                    <div class="flex-1 flex flex-col justify-between space-y-4">
+                        <div class="space-y-2.5">
+                            <div class="h-5 w-24 rounded-full shimmer"></div>
+                            <div class="h-6 w-full rounded-lg shimmer"></div>
+                            <div class="h-6 w-3/4 rounded-lg shimmer"></div>
+                            <div class="h-4 w-40 rounded-lg shimmer mt-2"></div>
+                        </div>
+                        <div class="space-y-2.5 pt-2">
+                            <div class="h-12 w-full rounded-xl shimmer"></div>
+                            <div class="h-12 w-full rounded-xl shimmer"></div>
+                            <div class="h-12 w-full rounded-xl shimmer"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rich Preview Card -->
+            <div id="previewCard" class="hidden glass-strong rounded-2xl p-5 sm:p-6 border border-white/10 shadow-2xl animate-fade-in-up">
+                <div class="flex flex-col md:flex-row gap-6">
+                    <!-- Thumbnail -->
+                    <div class="relative w-full md:w-60 aspect-[4/3] md:aspect-auto md:min-h-[260px] rounded-xl overflow-hidden bg-zinc-900 border border-white/10 shrink-0 group">
+                        <img
+                            id="previewThumb"
+                            src=""
+                            alt="Thumbnail Video"
+                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            onerror="this.src='https://placehold.co/480x600/18181b/a1a1aa?text=Preview+Video'"
+                        />
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20"></div>
+                        <span id="previewDuration" class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur text-xs font-semibold text-white border border-white/10">
+                            00:45
+                        </span>
+                        <div id="previewPlatformOverlay" class="absolute top-2.5 left-2.5"></div>
+                    </div>
+
+                    <!-- Info & Download Options -->
+                    <div class="flex-1 flex flex-col justify-between min-w-0">
+                        <div>
+                            <h2 id="previewTitle" class="text-lg sm:text-xl font-bold text-white leading-snug line-clamp-2 mb-2">
+                                Judul Video
+                            </h2>
+                            <div class="flex items-center gap-2 text-sm text-zinc-400 mb-5">
+                                <div class="w-6 h-6 rounded-full bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center text-[10px] font-bold text-white shrink-0" id="previewAvatar">
+                                    SF
+                                </div>
+                                <span id="previewCreator" class="truncate font-medium text-zinc-300">@kreator</span>
+                                <span class="text-zinc-600">•</span>
+                                <span id="previewStats" class="text-xs text-zinc-500 truncate">124K tayangan</span>
+                            </div>
+                        </div>
+
+                        <!-- Download Buttons -->
+                        <div class="space-y-2.5">
+                            <p class="text-xs font-medium uppercase tracking-wider text-zinc-500 mb-1">Pilih Format Unduhan</p>
+
+                            <button type="button" data-quality="Video HD (MP4) - Tanpa Watermark" class="download-option-btn w-full flex items-center justify-between p-3.5 rounded-xl bg-gradient-to-r from-violet-600/20 to-fuchsia-600/20 hover:from-violet-600/35 hover:to-fuchsia-600/35 border border-violet-500/30 hover:border-violet-400/60 transition-all group cursor-pointer active:scale-[0.99]">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-9 h-9 rounded-lg bg-violet-500/20 text-violet-300 flex items-center justify-center shrink-0">
+                                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                                        </svg>
+                                    </div>
+                                    <div class="text-left min-w-0">
+                                        <div class="text-sm font-semibold text-white truncate">Video HD (MP4) - Tanpa Watermark</div>
+                                        <div class="text-xs text-violet-300/80">1080p • Kualitas Terbaik</div>
+                                    </div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-200 text-xs font-semibold shrink-0 ml-2 group-hover:bg-violet-500 group-hover:text-white transition-colors">
+                                    Unduh
+                                </span>
+                            </button>
+
+                            <button type="button" data-quality="Video SD (MP4)" class="download-option-btn w-full flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all group cursor-pointer active:scale-[0.99]">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-9 h-9 rounded-lg bg-zinc-800 text-zinc-300 flex items-center justify-center shrink-0">
+                                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/>
+                                        </svg>
+                                    </div>
+                                    <div class="text-left min-w-0">
+                                        <div class="text-sm font-medium text-zinc-200 truncate">Video SD (MP4)</div>
+                                        <div class="text-xs text-zinc-500">480p • Hemat Kuota</div>
+                                    </div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-white/5 text-zinc-300 text-xs font-medium shrink-0 ml-2 group-hover:bg-white/15 group-hover:text-white transition-colors">
+                                    Unduh
+                                </span>
+                            </button>
+
+                            <button type="button" data-quality="Audio Saja (MP3)" class="download-option-btn w-full flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all group cursor-pointer active:scale-[0.99]">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-9 h-9 rounded-lg bg-cyan-500/15 text-cyan-300 flex items-center justify-center shrink-0">
+                                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+                                        </svg>
+                                    </div>
+                                    <div class="text-left min-w-0">
+                                        <div class="text-sm font-medium text-zinc-200 truncate">Audio Saja (MP3)</div>
+                                        <div class="text-xs text-zinc-500">320 kbps • Musik / Suara Asli</div>
+                                    </div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-white/5 text-zinc-300 text-xs font-medium shrink-0 ml-2 group-hover:bg-cyan-500/20 group-hover:text-cyan-200 transition-colors">
+                                    Unduh
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Riwayat Unduhan (LocalStorage) -->
+        <section id="riwayat" class="max-w-3xl mx-auto mt-16 scroll-mt-24">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <h2 class="text-lg font-bold text-white">Riwayat Unduhan</h2>
+                    <span id="historyCount" class="text-xs font-medium px-2 py-0.5 rounded-full bg-white/10 text-zinc-300">0</span>
+                </div>
+                <button
+                    type="button"
+                    id="clearHistoryBtn"
+                    class="hidden text-xs font-medium text-zinc-400 hover:text-red-400 transition-colors flex items-center gap-1 cursor-pointer"
+                >
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                    </svg>
+                    Hapus Semua
+                </button>
+            </div>
+
+            <div id="historyList" class="space-y-3">
+                <!-- Populated by JS -->
+            </div>
+
+            <div id="historyEmpty" class="glass rounded-2xl p-8 text-center border border-dashed border-white/10">
+                <div class="w-12 h-12 rounded-2xl bg-white/5 text-zinc-500 flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                </div>
+                <p class="text-sm font-medium text-zinc-300">Belum ada riwayat unduhan</p>
+                <p class="text-xs text-zinc-500 mt-1">Tautan yang kamu proses akan muncul di sini dan tersimpan di browser kamu.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/5 py-6 text-center text-xs text-zinc-500">
+        <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <p>© 2026 SnapFetch. Dibuat untuk demo antarmuka (Frontend UI).</p>
+            <p class="text-zinc-600">Tidak terafiliasi dengan TikTok, Instagram, atau YouTube.</p>
+        </div>
+    </footer>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 left-5 sm:left-auto z-50 flex flex-col gap-2.5 sm:max-w-sm pointer-events-none"></div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // ===== STATE & CONSTANTS =====
+            const STORAGE_KEY = 'snapfetch_history_v1';
+            let currentVideo = null;
+
+            const SAMPLE_DATA = {
+                tiktok: {
+                    url: 'https://www.tiktok.com/@kuliner.nusantara/video/7419283746192837',
+                    platform: 'tiktok',
+                    title: 'Resep Nasi Goreng Kampung Spesial 5 Menit — Gurih & Anti Gagal!',
+                    creator: '@kuliner.nusantara',
+                    avatar: 'KN',
+                    duration: '00:58',
+                    stats: '1.2M tayangan',
+                    thumb: 'https://placehold.co/480x600/0f172a/22d3ee?text=TikTok+Video+Preview'
+                },
+                instagram: {
+                    url: 'https://www.instagram.com/reel/DC9xK2pS7aB/',
+                    platform: 'instagram',
+                    title: 'Cinematic Sunset di Pantai Kuta | Color Grading Preset Tips',
+                    creator: '@visual.id',
+                    avatar: 'VI',
+                    duration: '00:34',
+                    stats: '348K tayangan',
+                    thumb: 'https://placehold.co/480x600/1f1024/f472b6?text=IG+Reels+Preview'
+                },
+                youtube: {
+                    url: 'https://youtube.com/shorts/dQw4w9WgXcQ',
+                    platform: 'youtube',
+                    title: '3 Trik Keyboard Produktivitas yang Jarang Orang Tahu! #shorts',
+                    creator: '@teksingkat',
+                    avatar: 'TS',
+                    duration: '00:49',
+                    stats: '890K tayangan',
+                    thumb: 'https://placehold.co/480x600/230f12/f87171?text=YT+Shorts+Preview'
+                }
+            };
+
+            const PLATFORM_META = {
+                tiktok: {
+                    name: 'TikTok',
+                    badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+                    icon: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>`,
+                    inputColor: 'text-cyan-400'
+                },
+                instagram: {
+                    name: 'Instagram Reels',
+                    badgeClass: 'bg-pink-500/15 text-pink-300 border-pink-500/30',
+                    icon: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>`,
+                    inputColor: 'text-pink-400'
+                },
+                youtube: {
+                    name: 'YouTube Shorts',
+                    badgeClass: 'bg-red-500/15 text-red-300 border-red-500/30',
+                    icon: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>`,
+                    inputColor: 'text-red-400'
+                }
+            };
+
+            // ===== DOM ELEMENTS =====
+            const urlInput = document.getElementById('urlInput');
+            const inputIcon = document.getElementById('inputIcon');
+            const clearBtn = document.getElementById('clearBtn');
+            const pasteBtn = document.getElementById('pasteBtn');
+            const downloadForm = document.getElementById('downloadForm');
+            const platformBadgeContainer = document.getElementById('platformBadgeContainer');
+            const resultSection = document.getElementById('resultSection');
+            const loadingSkeleton = document.getElementById('loadingSkeleton');
+            const previewCard = document.getElementById('previewCard');
+            const historyList = document.getElementById('historyList');
+            const historyEmpty = document.getElementById('historyEmpty');
+            const historyCount = document.getElementById('historyCount');
+            const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+            const toastContainer = document.getElementById('toastContainer');
+
+            // ===== HELPERS =====
+            function detectPlatform(url) {
+                if (!url) return null;
+                const lower = url.toLowerCase();
+                if (lower.includes('tiktok.com') || lower.includes('vt.tiktok')) return 'tiktok';
+                if (lower.includes('instagram.com') || lower.includes('instagr.am')) return 'instagram';
+                if (lower.includes('youtube.com') || lower.includes('youtu.be')) return 'youtube';
+                return null;
+            }
+
+            function isValidUrl(str) {
+                try {
+                    const u = new URL(str.trim());
+                    return u.protocol === 'http:' || u.protocol === 'https:';
+                } catch {
+                    return false;
+                }
+            }
+
+            function updatePlatformUI(url) {
+                const platform = detectPlatform(url);
+                clearBtn.classList.toggle('hidden', !url.length);
+
+                if (platform && PLATFORM_META[platform]) {
+                    const meta = PLATFORM_META[platform];
+                    platformBadgeContainer.innerHTML = `
+                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${meta.badgeClass} animate-fade-in-up">
+                            ${meta.icon}
+                            <span>Terdeteksi: ${meta.name}</span>
+                        </span>
+                    `;
+                    inputIcon.className = `pl-3.5 pr-2 flex items-center justify-center shrink-0 transition-colors ${meta.inputColor}`;
+                    inputIcon.innerHTML = meta.icon;
+                } else {
+                    platformBadgeContainer.innerHTML = `<span class="text-xs text-zinc-500">${url ? 'Platform tidak dikenali (coba TikTok, IG, atau YT)' : 'Deteksi platform otomatis aktif'}</span>`;
+                    inputIcon.className = 'pl-3.5 pr-2 text-zinc-500 flex items-center justify-center shrink-0 transition-colors';
+                    inputIcon.innerHTML = `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`;
+                }
+            }
+
+            function showToast(title, message, type = 'info') {
+                const colors = {
+                    info: 'border-violet-500/40 bg-zinc-900/95 text-violet-300',
+                    success: 'border-emerald-500/40 bg-zinc-900/95 text-emerald-300',
+                    warning: 'border-amber-500/40 bg-zinc-900/95 text-amber-300',
+                    error: 'border-red-500/40 bg-zinc-900/95 text-red-300'
+                };
+                const icons = {
+                    info: `<svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
+                    success: `<svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+                    warning: `<svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+                    error: `<svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`
+                };
+
+                const toast = document.createElement('div');
+                toast.className = `pointer-events-auto glass-strong border ${colors[type] || colors.info} rounded-xl p-4 shadow-2xl flex items-start gap-3 animate-slide-in-right`;
+                toast.innerHTML = `
+                    <div class="mt-0.5">${icons[type] || icons.info}</div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-semibold text-white">${title}</p>
+                        <p class="text-xs text-zinc-400 mt-0.5 leading-relaxed">${message}</p>
+                    </div>
+                    <button type="button" class="text-zinc-500 hover:text-white transition-colors shrink-0" aria-label="Tutup">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                `;
+                toast.querySelector('button').addEventListener('click', () => removeToast(toast));
+                toastContainer.appendChild(toast);
+
+                setTimeout(() => removeToast(toast), 5200);
+            }
+
+            function removeToast(el) {
+                if (!el || !el.parentElement) return;
+                el.style.opacity = '0';
+                el.style.transform = 'translateX(20px)';
+                el.style.transition = 'all 0.25s ease';
+                setTimeout(() => el.remove(), 250);
+            }
+
+            // ===== PROCESS URL =====
+            function processUrl(rawUrl) {
+                const url = rawUrl.trim();
+                if (!url) {
+                    showToast('Tautan Kosong', 'Silakan tempel tautan video terlebih dahulu.', 'warning');
+                    urlInput.focus();
+                    return;
+                }
+                if (!isValidUrl(url)) {
+                    showToast('Tautan Tidak Valid', 'Pastikan tautan diawali dengan http:// atau https://.', 'error');
+                    return;
+                }
+
+                const platform = detectPlatform(url) || 'tiktok';
+                const sample = SAMPLE_DATA[platform];
+
+                currentVideo = {
+                    ...sample,
+                    url,
+                    platform,
+                    processedAt: new Date().toLocaleString('id-ID', {
+                        day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+                    })
+                };
+
+                // Show skeleton
+                resultSection.classList.remove('hidden');
+                previewCard.classList.add('hidden');
+                loadingSkeleton.classList.remove('hidden');
+                resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+                setTimeout(() => {
+                    loadingSkeleton.classList.add('hidden');
+                    renderPreviewCard(currentVideo);
+                    previewCard.classList.remove('hidden');
+                    saveToHistory(currentVideo);
+                }, 850);
+            }
+
+            function renderPreviewCard(video) {
+                const meta = PLATFORM_META[video.platform] || PLATFORM_META.tiktok;
+                document.getElementById('previewThumb').src = video.thumb;
+                document.getElementById('previewDuration').textContent = video.duration;
+                document.getElementById('previewTitle').textContent = video.title;
+                document.getElementById('previewCreator').textContent = video.creator;
+                document.getElementById('previewAvatar').textContent = video.avatar;
+                document.getElementById('previewStats').textContent = video.stats;
+                document.getElementById('previewPlatformOverlay').innerHTML = `
+                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md border backdrop-blur ${meta.badgeClass} bg-black/60">
+                        ${meta.icon} ${meta.name}
+                    </span>
+                `;
+            }
+
+            // ===== LOCALSTORAGE HISTORY =====
+            function getHistory() {
+                try {
+                    const data = localStorage.getItem(STORAGE_KEY);
+                    return data ? JSON.parse(data) : [];
+                } catch {
+                    return [];
+                }
+            }
+
+            function saveToHistory(video) {
+                const list = getHistory().filter(item => item.url !== video.url);
+                list.unshift(video);
+                const trimmed = list.slice(0, 10);
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+                } catch (e) {
+                    console.warn('Gagal menyimpan riwayat:', e);
+                }
+                renderHistory();
+            }
+
+            function deleteHistoryItem(url) {
+                const list = getHistory().filter(item => item.url !== url);
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+                } catch {}
+                renderHistory();
+            }
+
+            function renderHistory() {
+                const list = getHistory();
+                historyCount.textContent = list.length;
+
+                if (list.length === 0) {
+                    historyList.innerHTML = '';
+                    historyEmpty.classList.remove('hidden');
+                    clearHistoryBtn.classList.add('hidden');
+                    return;
+                }
+
+                historyEmpty.classList.add('hidden');
+                clearHistoryBtn.classList.remove('hidden');
+
+                historyList.innerHTML = list.map(item => {
+                    const meta = PLATFORM_META[item.platform] || PLATFORM_META.tiktok;
+                    return `
+                        <div class="glass rounded-xl p-3 sm:p-3.5 border border-white/5 hover:border-white/15 transition-all flex items-center gap-3.5 group">
+                            <img src="${item.thumb}" alt="Thumb" class="w-14 h-14 rounded-lg object-cover bg-zinc-900 border border-white/10 shrink-0" onerror="this.src='https://placehold.co/120x120/18181b/a1a1aa?text=SF'">
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2 mb-0.5">
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded border ${meta.badgeClass}">
+                                        ${meta.name}
+                                    </span>
+                                    <span class="text-[11px] text-zinc-500 truncate">${item.processedAt || ''}</span>
+                                </div>
+                                <p class="text-sm font-medium text-zinc-200 truncate">${item.title}</p>
+                                <p class="text-xs text-zinc-500 truncate">${item.creator}</p>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" data-reuse="${encodeURIComponent(item.url)}" class="p-2 rounded-lg text-zinc-400 hover:text-violet-300 hover:bg-violet-500/10 transition-colors cursor-pointer" title="Proses ulang">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                </button>
+                                <button type="button" data-delete="${encodeURIComponent(item.url)}" class="p-2 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer" title="Hapus">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                // Attach events
+                historyList.querySelectorAll('[data-reuse]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const url = decodeURIComponent(btn.dataset.reuse);
+                        urlInput.value = url;
+                        updatePlatformUI(url);
+                        processUrl(url);
+                    });
+                });
+                historyList.querySelectorAll('[data-delete]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const url = decodeURIComponent(btn.dataset.delete);
+                        deleteHistoryItem(url);
+                    });
+                });
+            }
+
+            // ===== EVENT LISTENERS =====
+            urlInput.addEventListener('input', () => updatePlatformUI(urlInput.value));
+
+            clearBtn.addEventListener('click', () => {
+                urlInput.value = '';
+                updatePlatformUI('');
+                urlInput.focus();
+            });
+
+            pasteBtn.addEventListener('click', async () => {
+                try {
+                    if (navigator.clipboard && navigator.clipboard.readText) {
+                        const text = await navigator.clipboard.readText();
+                        if (text) {
+                            urlInput.value = text.trim();
+                            updatePlatformUI(urlInput.value);
+                            showToast('Tautan Ditempel', 'Berhasil membaca tautan dari papan klip.', 'success');
+                            return;
+                        }
+                    }
+                    throw new Error('Clipboard API unavailable');
+                } catch {
+                    urlInput.focus();
+                    showToast('Tempel Manual', 'Browser membatasi akses papan klip otomatis. Tekan Ctrl+V / tahan & Tempel.', 'warning');
+                }
+            });
+
+            downloadForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                processUrl(urlInput.value);
+            });
+
+            document.querySelectorAll('.sample-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    const key = chip.dataset.sample;
+                    const sample = SAMPLE_DATA[key];
+                    if (sample) {
+                        urlInput.value = sample.url;
+                        updatePlatformUI(sample.url);
+                        processUrl(sample.url);
+                    }
+                });
+            });
+
+            document.querySelectorAll('.download-option-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const quality = btn.dataset.quality;
+                    showToast(
+                        `Simulasi Demo: ${quality}`,
+                        'Ini adalah demo antarmuka frontend. Untuk mengunduh video sungguhan, hubungkan tombol ini ke server backend / API pengunduh video.',
+                        'info'
+                    );
+                });
+            });
+
+            clearHistoryBtn.addEventListener('click', () => {
+                try { localStorage.removeItem(STORAGE_KEY); } catch {}
+                renderHistory();
+                showToast('Riwayat Dibersihkan', 'Semua riwayat unduhan lokal telah dihapus.', 'success');
+            });
+
+            // Init
+            renderHistory();
+        })();
+    </script>
+</body>
+</html>
